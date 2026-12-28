@@ -65,17 +65,17 @@ static ssize_t uptime_proc_write(struct file *file, const char __user *buf,
 	return count;
 }
 
-static const struct file_operations uptime_proc_fops = {
-	.open		= uptime_proc_open,
-	.read		= seq_read,
-	.write		= uptime_proc_write,
-	.llseek		= seq_lseek,
-	.release	= single_release,
+static const struct proc_ops uptime_proc_ops = {
+	.proc_open	= uptime_proc_open,
+	.proc_read	= seq_read,
+	.proc_write	= uptime_proc_write,
+	.proc_lseek	= seq_lseek,
+	.proc_release	= single_release,
 };
 
 static int __init proc_uptime_init(void)
 {
-	proc_create("uptime", 0644, NULL, &uptime_proc_fops);
+	proc_create("uptime", 0644, NULL, &uptime_proc_ops);
 	return 0;
 }
 fs_initcall(proc_uptime_init);
