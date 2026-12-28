@@ -6,6 +6,9 @@
 #include <linux/seq_file.h>
 #include <linux/time.h>
 #include <linux/kernel_stat.h>
+#include <linux/uaccess.h>
+
+static struct timespec64 uptime_offset = {0, 0};
 
 static int uptime_proc_show(struct seq_file *m, void *v)
 {
@@ -20,6 +23,8 @@ static int uptime_proc_show(struct seq_file *m, void *v)
 		nsec += (__force u64) kcpustat_cpu(i).cpustat[CPUTIME_IDLE];
 
 	ktime_get_boottime_ts64(&uptime);
+	uptime = timespec64_add(uptime, uptime_offset);
+
 	idle.tv_sec = div_u64_rem(nsec, NSEC_PER_SEC, &rem);
 	idle.tv_nsec = rem;
 	seq_printf(m, "%lu.%02lu %lu.%02lu\n",
@@ -30,9 +35,47 @@ static int uptime_proc_show(struct seq_file *m, void *v)
 	return 0;
 }
 
+static int uptime_proc_open(struct inode *inode, struct file *file)
+{
+	return single_open(file, uptime_proc_show, NULL);
+}
+
+static ssize_t uptime_proc_write(struct file *file, const char __user *buf,
+				 size_t count, loff_t *ppos)
+{
+	char kbuf[32];
+	long new_uptime;
+	struct timespec64 current_uptime;
+
+	if (count >= sizeof(kbuf))
+		return -EINVAL;
+
+	if (copy_from_user(kbuf, buf, count))
+		return -EFAULT;
+
+	kbuf[count] = '\0';
+
+	if (kstrtol(kbuf, 10, &new_uptime) < 0)
+		return -EINVAL;
+
+	ktime_get_boottime_ts64(&current_uptime);
+	uptime_offset.tv_sec = new_uptime - current_uptime.tv_sec;
+	uptime_offset.tv_nsec = 0;
+
+	return count;
+}
+
+static const struct file_operations uptime_proc_fops = {
+	.open		= uptime_proc_open,
+	.read		= seq_read,
+	.write		= uptime_proc_write,
+	.llseek		= seq_lseek,
+	.release	= single_release,
+};
+
 static int __init proc_uptime_init(void)
 {
-	proc_create_single("uptime", 0, NULL, uptime_proc_show);
+	proc_create("uptime", 0644, NULL, &uptime_proc_fops);
 	return 0;
 }
 fs_initcall(proc_uptime_init);
