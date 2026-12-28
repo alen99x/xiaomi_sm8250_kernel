@@ -24,7 +24,8 @@ jobs:
       - name: Setup KowSU
         run: |
           rm -rf KernelSU drivers/kernelsu
-          curl -LSs "https://raw.githubusercontent.com/KowX712/KernelSU/main/kernel/setup.sh" | bash -s main
+          git clone --depth=1 https://github.com/KowX712/KernelSU.git KernelSU
+          ln -sf "$PWD/KernelSU/kernel" "$PWD/drivers/kernelsu"
 
       - name: Build Kernel
         run: |
