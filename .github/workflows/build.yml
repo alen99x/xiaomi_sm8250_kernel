@@ -10,7 +10,7 @@ jobs:
       - name: Checkout Kernel Source
         uses: actions/checkout@v4
         with:
-          depth: 1
+          fetch-depth: 1
 
       - name: Install Dependencies
         run: |
@@ -20,6 +20,11 @@ jobs:
       - name: Download Toolchain (Clang)
         run: |
           git clone --depth=1 https://gitlab.com/Panchajanya1999/azure-clang.git clang
+
+      - name: Setup KowSU
+        run: |
+          rm -rf KernelSU drivers/kernelsu
+          curl -LSs "https://raw.githubusercontent.com/KowX712/KernelSU/main/kernel/setup.sh" | bash -s main
 
       - name: Build Kernel
         run: |
