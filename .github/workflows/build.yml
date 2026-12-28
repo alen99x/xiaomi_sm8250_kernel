@@ -33,9 +33,12 @@ jobs:
           export SUBARCH=arm64
           export PATH="$PWD/clang/bin:$PATH"
           
-          # Bypass penuh checksyscalls.sh agar selalu sukses (exit 0)
+          # Bypass checksyscalls.sh agar selalu sukses
           printf '#!/bin/sh\nexit 0\n' > scripts/checksyscalls.sh
           chmod +x scripts/checksyscalls.sh
+          
+          # Hapus flag Clang baru yang tidak didukung clang-15
+          grep -rlE '(-funified-lto|-fsplit-machine-functions)' Makefile arch/arm64/Makefile scripts/ 2>/dev/null | xargs -r sed -i 's/-funified-lto//g; s/-fsplit-machine-functions//g'
           
           make O=out ARCH=arm64 vendor/alioth_defconfig
           
